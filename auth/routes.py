@@ -1,5 +1,3 @@
-from datetime import UTC, datetime
-
 from fastapi import APIRouter, Depends, HTTPException
 from google.auth.exceptions import GoogleAuthError  # type: ignore
 from google.auth.transport import requests as google_requests  # type: ignore
@@ -8,18 +6,13 @@ from sqlalchemy.orm import Session
 
 from auth.security import (
     create_access_token,
-    generate_otp_code,
     hash_password,
-    otp_expiry,
-    send_otp_email,
     verify_password,
 )
 from db.database import GOOGLE_CLIENT_ID, get_db
-from db.models import OtpCode, User
+from db.models import User
 from schema.auth import (
     GoogleAuthRequest,
-    OtpRequest,
-    OtpVerify,
     Token,
     UserCreate,
     UserLogin,
@@ -55,52 +48,6 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):  # noqa: B008
         or not verify_password(payload.password, user.hashed_password)
     ):
         raise HTTPException(status_code=401, detail="Invalid email or password")
-
-    token = create_access_token({"sub": user.email})
-    return Token(access_token=token)
-
-
-@router.post("/otp/request")
-def request_otp(payload: OtpRequest, db: Session = Depends(get_db)):  # noqa: B008
-    code = generate_otp_code()
-    otp = OtpCode(
-        email=payload.email,
-        code_hash=hash_password(code),
-        expires_at=otp_expiry(),
-    )
-    db.add(otp)
-    db.commit()
-
-    send_otp_email(payload.email, code)
-    return {"message": "If that email is valid, a code has been sent."}
-
-
-@router.post("/otp/verify", response_model=Token)
-def verify_otp(payload: OtpVerify, db: Session = Depends(get_db)):  # noqa: B008
-    otp = (
-        db.query(OtpCode)
-        .filter(OtpCode.email == payload.email, OtpCode.used == False)
-        .order_by(OtpCode.created_at.desc())
-        .first()
-    )
-
-    if (
-        not otp
-        or otp.expires_at < datetime.now(UTC)
-        or not verify_password(payload.code, otp.code_hash)
-    ):
-        raise HTTPException(status_code=401, detail="Invalid or expired code.")
-
-    otp.used = True
-    db.commit()
-
-    user = db.query(User).filter(User.email == payload.email).first()
-    if not user:
-        # First successful OTP for this email — create the account.
-        user = User(email=payload.email, hashed_password=None)
-        db.add(user)
-        db.commit()
-        db.refresh(user)
 
     token = create_access_token({"sub": user.email})
     return Token(access_token=token)

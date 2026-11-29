@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, Loader2, ArrowRight, KeyRound } from "lucide-react";
+import { Mail, Lock, Loader2, ArrowRight } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Header from "../components/Header";
-import OtpLogin from "../components/OtpLogin";
 import GoogleSignInButton from "../components/GoogleSigninButton";
 
 const inputClasses =
@@ -27,7 +26,6 @@ export default function Login() {
     const [password, setPassword] = useState("");
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
-    const [mode, setMode] = useState("password"); // "password" | "otp"
     const { login, loginWithGoogle } = useAuth();
     const navigate = useNavigate();
 
@@ -71,7 +69,6 @@ export default function Login() {
                     Access your saved profile and assessment history.
                 </p>
 
-                {mode === "password" && (
                     <form
                         onSubmit={handleSubmit}
                         className="bg-[var(--color-card)] border border-black/[0.08] rounded-lg px-4 sm:px-6 py-5 sm:py-7 shadow-sm"
@@ -120,22 +117,6 @@ export default function Login() {
                             )}
                         </button>
                     </form>
-                )}
-
-                {mode === "otp" && (
-                    <div className="bg-[var(--color-card)] border border-black/[0.08] rounded-lg px-4 sm:px-6 py-5 sm:py-7 shadow-sm">
-                        <OtpLogin onSuccess={() => navigate("/dashboard")} />
-                    </div>
-                )}
-
-                <button
-                    type="button"
-                    onClick={() => { setMode(mode === "password" ? "otp" : "password"); setError(null); }}
-                    className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-ink/60 hover:text-ink mt-4"
-                >
-                    <KeyRound size={13} strokeWidth={2.25} />
-                    {mode === "password" ? "Sign in with an emailed code instead" : "Sign in with a password instead"}
-                </button>
 
                 <div className="flex items-center gap-3 my-5">
                     <div className="flex-1 h-px bg-black/10" />

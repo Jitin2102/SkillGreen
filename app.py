@@ -136,9 +136,6 @@ def predict_readiness(
 
 @app.post("/predict/explain")
 def explain_prediction(data: UserInput):
-    """Returns an exact contribution breakdown against the scoring FORMULA
-    (not the trained model's internals — see model/explain.py docstring).
-    Same input shape as /predict."""
     user_input = {
         "years_experience": data.years_experience,
         "relevant_skills_count": data.relevant_skills_count,

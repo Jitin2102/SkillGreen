@@ -60,17 +60,9 @@ export function loginUser(email, password) {
     });
 }
 
-export function requestOtp(email) {
-    return apiFetch("/auth/otp/request", {
+export function logoutUser() {
+    return apiFetch("/auth/logout", {
         method: "POST",
-        body: JSON.stringify({ email }),
-    });
-}
-
-export function verifyOtp(email, code) {
-    return apiFetch("/auth/otp/verify", {
-        method: "POST",
-        body: JSON.stringify({ email, code }),
     });
 }
 

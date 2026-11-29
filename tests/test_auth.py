@@ -12,10 +12,8 @@ client = TestClient(app)
 
 @pytest.fixture
 def test_email():
-    """A fresh, unique email for each test so runs don't collide."""
     email = f"test-{uuid.uuid4().hex[:10]}@example.com"
     yield email
-    # cleanup: remove the user this test created, if it exists
     db = SessionLocal()
     try:
         db.query(User).filter(User.email == email).delete()

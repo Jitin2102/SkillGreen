@@ -1,0 +1,8 @@
+title = "SkillGreen Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignore the detect-secrets baseline containing hashed false-positive samples"
+paths = ['''\.secrets\.baseline$''']

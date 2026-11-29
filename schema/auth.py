@@ -18,15 +18,6 @@ class UserLogin(BaseModel):
     password: str
 
 
-class OtpRequest(BaseModel):
-    email: EmailStr
-
-
-class OtpVerify(BaseModel):
-    email: EmailStr
-    code: str
-
-
 class GoogleAuthRequest(BaseModel):
     credential: str
 
