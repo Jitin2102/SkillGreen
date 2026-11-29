@@ -46,16 +46,6 @@ class Assessment(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
-class OtpCode(Base):
-    __tablename__ = "otp_codes"
-    id = Column(Integer, primary_key=True, index=True)
-    email = Column(String, index=True, nullable=False)
-    code_hash = Column(String, nullable=False)
-    expires_at = Column(DateTime(timezone=True), nullable=False)
-    used = Column(Boolean, default=False, nullable=False)
-    created_at = Column(DateTime(timezone=True), server_default=func.now())
-
-
 class Resume(Base):
     __tablename__ = "resumes"
     id = Column(Integer, primary_key=True, index=True)
