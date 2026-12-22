@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 
-const GOOGLE_CLIENT_ID = "77818594132-03rohvh2h6gpdj5crevf1t27uskg7m8r.apps.googleusercontent.com" ;
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 let scriptLoadPromise = null;
 
 function loadGoogleScript() {
+    if (window.google?.accounts?.id) return Promise.resolve();
     if (scriptLoadPromise) return scriptLoadPromise;
     scriptLoadPromise = new Promise((resolve, reject) => {
-        if (window.google?.accounts?.id) {
-            resolve();
-            return;
-        }
         const script = document.createElement("script");
         script.src = "https://accounts.google.com/gsi/client";
         script.async = true;
         script.defer = true;
         script.onload = () => resolve();
-        script.onerror = () => reject(new Error("Failed to load Google Sign-In script."));
+        script.onerror = () => {
+            scriptLoadPromise = null;   // allow a retry
+            script.remove();
+            reject(new Error("Failed to load Google Sign-In script."));
+        };
         document.head.appendChild(script);
     });
     return scriptLoadPromise;
@@ -24,7 +25,15 @@ function loadGoogleScript() {
 
 export default function GoogleSignInButton({ onCredential, onError, text = "continue_with" }) {
     const buttonRef = useRef(null);
+    const onCredentialRef = useRef(onCredential);
+    const onErrorRef = useRef(onError);
     const [error, setError] = useState(null);
+
+    // Always call the latest callbacks without re-running the effect below.
+    useEffect(() => {
+        onCredentialRef.current = onCredential;
+        onErrorRef.current = onError;
+    });
 
     useEffect(() => {
         if (!GOOGLE_CLIENT_ID) {
@@ -42,9 +51,9 @@ export default function GoogleSignInButton({ onCredential, onError, text = "cont
                     client_id: GOOGLE_CLIENT_ID,
                     callback: (response) => {
                         if (response?.credential) {
-                            onCredential(response.credential);
+                            onCredentialRef.current?.(response.credential);
                         } else {
-                            onError?.("No credential returned from Google.");
+                            onErrorRef.current?.("No credential returned from Google.");
                         }
                     },
                 });
@@ -59,14 +68,14 @@ export default function GoogleSignInButton({ onCredential, onError, text = "cont
             .catch((err) => {
                 if (!cancelled) {
                     setError(err.message);
-                    onError?.(err.message);
+                    onErrorRef.current?.(err.message);
                 }
             });
 
         return () => {
             cancelled = true;
         };
-    }, [onCredential, onError, text]);
+    }, [text]);
 
     if (error) {
         return <p className="text-xs text-ink/50 text-center">{error}</p>;

@@ -1,5 +1,3 @@
-"""Tests for middleware/security.py and observability.py (no framework needed). Run: pytest tests/test_hardening.py"""
-
 import asyncio
 import json
 import logging

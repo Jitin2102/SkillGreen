@@ -98,9 +98,6 @@ def test_predict_accepts_zero_years_and_zero_skills():
 
 
 def test_predict_weakest_pillar_is_actually_the_minimum():
-    """Sanity check: weakest_pillar should genuinely be the lowest-scoring pillar,
-    not just any pillar. Uses a profile with no exposure to any ESG pillar work,
-    so governance/social should be 0 and environmental should carry the only score."""
     response = client.post(
         "/predict",
         json=valid_payload(
