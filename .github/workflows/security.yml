@@ -24,8 +24,10 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install pip-audit
-      - run: pip-audit -r requirements.txt --strict
-      - run: pip-audit -r requirements-dev.txt --strict
+      # CVE-2026-137940 affects Pillow ImageMath (unused by pdfplumber text extraction).
+      # No patched release on PyPI yet (13.0.0 is latest); remove once Pillow 13.1.0 ships.
+      - run: pip-audit -r requirements.txt --strict --ignore-vuln CVE-2026-137940
+      - run: pip-audit -r requirements-dev.txt --strict --ignore-vuln CVE-2026-137940
 
   frontend:
     runs-on: ubuntu-latest
@@ -54,6 +56,5 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Scan for committed secrets
-
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact --verbose
