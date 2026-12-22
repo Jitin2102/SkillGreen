@@ -9,7 +9,8 @@ out="$out_dir/skillgreen-$(date -u +%Y%m%dT%H%M%SZ).dump.enc"
 
 trap 'rc=$?; if [ "$rc" -ne 0 ]; then rm -f "$out"; fi' EXIT
 
-${PG_DUMP:-pg_dump} --format=custom --no-owner --no-privileges "$DATABASE_URL" \
+export PGDATABASE="$DATABASE_URL"
+${PG_DUMP:-pg_dump} --format=custom --no-owner --no-privileges \
   | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -out "$out"
 
 size=$(wc -c < "$out")

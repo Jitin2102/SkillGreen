@@ -9,6 +9,11 @@ venv/
 *.egg-info/
 .env
 
+uploads/
+tests/
+frontend/
+skillgreen_context.txt
+
 # --- Node / frontend (not needed in the backend image) ---
 frontend/node_modules/
 frontend/dist/

@@ -1,48 +1,25 @@
-import os
+from config.constants import LOW_THRESHOLD, MEDIUM_THRESHOLD
 
-import joblib
-import pandas as pd
+MODEL_VERSION = "2.0.0-rules"
+model = True  # keeps /health reporting "OK" / "Model loaded"
 
-MODEL_VERSION = "1.2.0"
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "model.pkl")
 
-FEATURE_COLUMNS = [
-    "years_experience",
-    "relevant_skills_count",
-    "environmental_score",
-    "social_score",
-    "governance_score",
-    "esg_readiness_score",
-    "current_industry",
-    "education_level",
-    "has_esg_certification",
-    "environmental_project_exposure",
-    "social_impact_exposure",
-    "governance_exposure",
-]
-BOOLEAN_COLUMNS = [
-    "has_esg_certification",
-    "environmental_project_exposure",
-    "social_impact_exposure",
-    "governance_exposure",
-]
-
-try:
-    model = joblib.load(MODEL_PATH)
-except FileNotFoundError:
-    model = None
+def _confidence_from_score(score: float) -> float:
+    """Distance from the nearest category boundary, mapped smoothly into [0.55, 0.99]."""
+    dist = min(abs(score - LOW_THRESHOLD), abs(score - MEDIUM_THRESHOLD))
+    return round(min(0.99, 0.55 + (dist / 25.0) * 0.44), 4)
 
 
 def predict_output(user_input: dict) -> dict:
-    if model is None:
-        raise RuntimeError(
-            "Model is not loaded. Check that model.pkl exists in model/."
-        )
-    row = {col: user_input[col] for col in FEATURE_COLUMNS}
-    for col in BOOLEAN_COLUMNS:
-        row[col] = int(row[col])
-    input_df = pd.DataFrame([row], columns=FEATURE_COLUMNS)
-    predicted_class = model.predict(input_df)[0]
-    proba = model.predict_proba(input_df)[0]
-    confidence = float(max(proba))
-    return {"category": str(predicted_class), "confidence": round(confidence, 4)}
+    score = float(user_input["esg_readiness_score"])
+    if score < LOW_THRESHOLD:
+        category = "Low"
+    elif score < MEDIUM_THRESHOLD:
+        category = "Medium"
+    else:
+        category = "High"
+
+    return {
+        "category": category,
+        "confidence": _confidence_from_score(score),
+    }

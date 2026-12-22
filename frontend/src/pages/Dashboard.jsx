@@ -10,7 +10,8 @@ import {
     Inbox,
 } from "lucide-react";
 import Header from "../components/Header";
-import { getProfile, updateProfile, getAssessments, getOptions } from "../lib/api";
+import { api } from "../lib/http";
+import { useAuth } from "../context/AuthContext";
 import { PILLAR_META, CATEGORY_TONE } from "../lib/designConstants";
 import ResumePanel from "../components/ResumePanel";
 
@@ -86,7 +87,7 @@ function HistorySparkline({ assessments }) {
 }
 
 export default function Dashboard() {
-    const [profile, setProfile] = useState(null);
+    const { token } = useAuth();
     const [assessments, setAssessments] = useState([]);
     const [options, setOptions] = useState({ industries: [], education_levels: [] });
     const [loading, setLoading] = useState(true);
@@ -102,15 +103,16 @@ export default function Dashboard() {
     const [saveMessage, setSaveMessage] = useState(null);
 
     useEffect(() => {
+        if (!token) return;
         let cancelled = false;
         async function load() {
             setLoading(true);
             setError(null);
             try {
                 const [profileData, assessmentsData, optionsData] = await Promise.all([
-                    getProfile(),
-                    getAssessments(),
-                    getOptions(),
+                    api("/profile", { token }),
+                    api("/assessments", { token }),
+                    api("/options"),
                 ]);
                 if (cancelled) return;
                 setProfile(profileData);
@@ -132,7 +134,7 @@ export default function Dashboard() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [token]);
 
     function updateField(key, value) {
         setForm((f) => ({ ...f, [key]: value }));
@@ -147,7 +149,7 @@ export default function Dashboard() {
                 ...form,
                 years_experience: form.years_experience === "" ? null : Number(form.years_experience),
             };
-            const updated = await updateProfile(payload);
+            const updated = await api("/profile", { method: "POST", body: payload, token });
             setProfile(updated);
             setSaveMessage({ type: "success", text: "Profile saved." });
         } catch (err) {
@@ -260,11 +262,10 @@ export default function Dashboard() {
 
                                     {saveMessage && (
                                         <div
-                                            className={`mb-3 text-xs font-medium rounded-md px-3 py-2 ${
-                                                saveMessage.type === "success"
-                                                    ? "text-[var(--color-environmental)] bg-[var(--color-environmental-light)]"
-                                                    : "text-[var(--color-ochre-dark)] bg-[var(--color-ochre-light)]"
-                                            }`}
+                                            className={`mb-3 text-xs font-medium rounded-md px-3 py-2 ${saveMessage.type === "success"
+                                                ? "text-[var(--color-environmental)] bg-[var(--color-environmental-light)]"
+                                                : "text-[var(--color-ochre-dark)] bg-[var(--color-ochre-light)]"
+                                                }`}
                                         >
                                             {saveMessage.text}
                                         </div>

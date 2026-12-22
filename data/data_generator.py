@@ -7,6 +7,8 @@ from config.constants import (
     GOVERNANCE_EXPOSURE_BONUS,
     LOW_THRESHOLD,
     MEDIUM_THRESHOLD,
+    MAX_RELEVANT_SKILLS,
+    MAX_YEARS_EXPERIENCE,
     SKILLS_COUNT_WEIGHT,
     SOCIAL_IMPACT_BONUS,
     VALID_EDUCATION_LEVELS,
@@ -21,7 +23,7 @@ N_ROWS = 8000
 def generate_raw_profiles(n_rows: int, rng: np.random.Generator) -> pd.DataFrame:
     return pd.DataFrame(
         {
-            "years_experience": rng.integers(0, 51, size=n_rows),
+           "years_experience": rng.integers(0, MAX_YEARS_EXPERIENCE + 1, size=n_rows),
             "current_industry": rng.choice(VALID_INDUSTRIES, size=n_rows),
             "education_level": rng.choice(
                 VALID_EDUCATION_LEVELS,
@@ -40,7 +42,7 @@ def generate_raw_profiles(n_rows: int, rng: np.random.Generator) -> pd.DataFrame
             "governance_exposure": rng.choice(
                 [True, False], size=n_rows, p=[0.25, 0.75]
             ),
-            "relevant_skills_count": rng.integers(0, 11, size=n_rows),
+            "relevant_skills_count": rng.integers(0, MAX_RELEVANT_SKILLS + 1, size=n_rows),
         }
     )
 
@@ -69,6 +71,7 @@ def apply_scoring_formula(df: pd.DataFrame) -> pd.DataFrame:
         df["esg_readiness_score"],
         bins=[-np.inf, LOW_THRESHOLD, MEDIUM_THRESHOLD, np.inf],
         labels=["Low", "Medium", "High"],
+        right=False,
     )
 
     return df

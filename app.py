@@ -1,47 +1,61 @@
 import logging
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from auth.dependencies import get_current_user, get_current_user_optional
 from auth.routes import router as auth_router
-from config.constants import VALID_EDUCATION_LEVELS, VALID_INDUSTRIES
-from db.database import get_db
+from config.constants import (
+    ENVIRONMENTAL_PROJECT_BONUS,
+    GOVERNANCE_EXPOSURE_BONUS,
+    MAX_RELEVANT_SKILLS,
+    SKILLS_COUNT_WEIGHT,
+    SOCIAL_IMPACT_BONUS,
+    VALID_EDUCATION_LEVELS,
+    VALID_INDUSTRIES,
+)
+from config.settings import APP_ENV, CORS_ORIGINS
+from db.database import engine, get_db
 from db.models import Assessment, User
+from middleware.security import apply_security
 from model.explain import explain_score
 from model.predict import MODEL_VERSION, model, predict_output
+from observability import configure_logging, init_sentry
 from routes.profile import router as profile_router
 from routes.resume import router as resume_router
 from schema.response_model import PredictionResponse
 from schema.user_input import UserInput
 
+configure_logging()
+init_sentry()
 logger = logging.getLogger("skillgreen")
-logging.basicConfig(level=logging.INFO)
 
+is_prod = APP_ENV == "production"
 app = FastAPI(
     title="SkillGreen",
     description="Predicts ESG (Environmental, Social, Governance) career readiness "
     "from a professional's background.",
     version="1.0.0",
+    docs_url=None if is_prod else "/docs",
+    redoc_url=None if is_prod else "/redoc",
+    openapi_url=None if is_prod else "/openapi.json",
 )
+
 app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(resume_router)
 
+# Added before CORSMiddleware so CORS stays outermost and decorates 413/429 responses too
+apply_security(app)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5174",
-        "https://skill-green.vercel.app",
-    ],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
@@ -58,6 +72,18 @@ def health_check():
         "message": "Model loaded" if model else "Model not available",
         "version": MODEL_VERSION,
     }
+
+
+@app.get("/ready", include_in_schema=False)
+def readiness_check(response: Response):
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception("Readiness check failed")
+        response.status_code = 503
+        return {"status": "unavailable"}
+    return {"status": "ok"}
 
 
 @app.get("/options")
@@ -97,10 +123,11 @@ def predict_readiness(
     try:
         prediction = predict_output(user_input)
 
+        max_env = MAX_RELEVANT_SKILLS * SKILLS_COUNT_WEIGHT + ENVIRONMENTAL_PROJECT_BONUS
         pillar_breakdown = {
-            "environmental": data.environmental_score,
-            "social": data.social_score,
-            "governance": data.governance_score,
+            "environmental": round((data.environmental_score / max_env) * 100, 1),
+            "social": round((data.social_score / SOCIAL_IMPACT_BONUS) * 100, 1),
+            "governance": round((data.governance_score / GOVERNANCE_EXPOSURE_BONUS) * 100, 1),
         }
         weakest_pillar = min(pillar_breakdown, key=pillar_breakdown.get)
 
@@ -125,7 +152,7 @@ def predict_readiness(
             },
         )
     except Exception:
-        logger.exception("Prediction failed for input: %s", user_input)
+        logger.exception("Prediction failed")
         return JSONResponse(
             status_code=500,
             content={
@@ -136,9 +163,6 @@ def predict_readiness(
 
 @app.post("/predict/explain")
 def explain_prediction(data: UserInput):
-    """Returns an exact contribution breakdown against the scoring FORMULA
-    (not the trained model's internals — see model/explain.py docstring).
-    Same input shape as /predict."""
     user_input = {
         "years_experience": data.years_experience,
         "relevant_skills_count": data.relevant_skills_count,
