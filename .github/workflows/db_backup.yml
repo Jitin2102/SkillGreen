@@ -25,10 +25,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets['DATABASE_URL'] }}
           BACKUP_PASSPHRASE: ${{ secrets['BACKUP_PASSPHRASE'] }}
+          PG_DOCKER_IMAGE: postgres:16-alpine
+          PGSSLMODE: require
         run: |
           set -euo pipefail
-          export PGDATABASE="$DATABASE_URL"
-          export PG_DUMP="docker run --rm -i -e PGSSLMODE=require -e PGDATABASE postgres:${PG_MAJOR}-alpine pg_dump"
           file=$(bash scripts/backup.sh backups)
           echo "file=$file" >> "$GITHUB_OUTPUT"
 

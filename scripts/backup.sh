@@ -9,8 +9,16 @@ out="$out_dir/skillgreen-$(date -u +%Y%m%dT%H%M%SZ).dump.enc"
 
 trap 'rc=$?; if [ "$rc" -ne 0 ]; then rm -f "$out"; fi' EXIT
 
-export PGDATABASE="$DATABASE_URL"
-${PG_DUMP:-pg_dump} --format=custom --no-owner --no-privileges \
+run_dump() {
+  if [ -n "${PG_DOCKER_IMAGE:-}" ]; then
+    docker run --rm -i -e PGSSLMODE="${PGSSLMODE:-require}" -e DATABASE_URL "$PG_DOCKER_IMAGE" \
+      sh -c 'exec pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL"'
+  else
+    pg_dump --format=custom --no-owner --no-privileges "$DATABASE_URL"
+  fi
+}
+
+run_dump \
   | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -out "$out"
 
 size=$(wc -c < "$out")
