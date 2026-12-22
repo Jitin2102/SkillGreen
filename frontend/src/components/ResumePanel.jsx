@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FileText, Upload, Loader2, ArrowRight, Target } from "lucide-react";
-import { uploadResume, listResumes, getResume, getSkillGap } from "../lib/api";
+import { api } from "../lib/http";
+import { useAuth } from "../context/AuthContext";
 
 const MAX_MB = 5;
 const ALLOWED = [".pdf", ".docx"];
@@ -104,6 +105,7 @@ function SkillGroup({ title, skills, empty, className }) {
 }
 
 export default function ResumePanel() {
+    const { token } = useAuth();
     const navigate = useNavigate();
     const fileInput = useRef(null);
     const requestId = useRef(0); // ignore stale responses when the selection changes quickly
@@ -127,8 +129,8 @@ export default function ResumePanel() {
         setGapError(null);
         try {
             const [resume, gapResult] = await Promise.all([
-                getResume(id),
-                getSkillGap(id).then(
+                api(`/resume/${id}`, { token }),
+                api(`/resume/${id}/skill-gap`, { token }).then(
                     (g) => ({ g }),
                     (e) => ({ e })
                 ),
@@ -147,10 +149,11 @@ export default function ResumePanel() {
     }
 
     useEffect(() => {
+        if (!token) return;
         let cancelled = false;
         (async () => {
             try {
-                const list = toList(await listResumes());
+                const list = toList(await api("/resume/list", { token }));
                 if (cancelled) return;
                 setResumes(list);
                 if (list.length > 0) await selectResume(list[0].id);
@@ -164,7 +167,7 @@ export default function ResumePanel() {
             cancelled = true;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [token]);
 
     async function handleFile(e) {
         const file = e.target.files?.[0];
@@ -184,8 +187,10 @@ export default function ResumePanel() {
         setError(null);
         setUploading(true);
         try {
-            const uploaded = await uploadResume(file);
-            const list = toList(await listResumes());
+            const form = new FormData();
+            form.append("file", file);
+            const uploaded = await api("/resume/upload", { method: "POST", form, token });
+            const list = toList(await api("/resume/list", { token }));
             setResumes(list);
             await selectResume(uploaded.id);
         } catch (err) {
@@ -257,11 +262,10 @@ export default function ResumePanel() {
                                         <button
                                             type="button"
                                             onClick={() => !active && selectResume(r.id)}
-                                            className={`w-full flex items-center justify-between gap-3 text-left rounded-md px-2.5 py-2 text-xs transition-colors ${
-                                                active
-                                                    ? "bg-[var(--color-primary-light)] text-[var(--color-primary)] font-semibold"
-                                                    : "text-ink/70 hover:bg-black/[0.04]"
-                                            }`}
+                                            className={`w-full flex items-center justify-between gap-3 text-left rounded-md px-2.5 py-2 text-xs transition-colors ${active
+                                                ? "bg-[var(--color-primary-light)] text-[var(--color-primary)] font-semibold"
+                                                : "text-ink/70 hover:bg-black/[0.04]"
+                                                }`}
                                         >
                                             <span className="truncate">{fileName(r)}</span>
                                             {uploadedOn(r) && (

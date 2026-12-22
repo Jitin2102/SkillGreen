@@ -1,13 +1,16 @@
 from datetime import datetime
-from typing import Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from schema.user_input import EducationType, IndustryType
 
 
 class ProfileUpdate(BaseModel):
-    years_experience: int | None = None
-    current_industry: str | None = None
-    education_level: str | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    years_experience: int | None = Field(default=None, ge=0, le=50)
+    current_industry: IndustryType | None = None
+    education_level: EducationType | None = None
     has_esg_certification: bool | None = None
 
 
@@ -26,7 +29,7 @@ class AssessmentResponse(BaseModel):
 
     id: int
     predicted_category: str
-    confidence: str | None = None
+    confidence: float | None = None
     pillar_breakdown: dict | None = None
     weakest_pillar: str | None = None
     created_at: datetime | None = None

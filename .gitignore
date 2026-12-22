@@ -12,8 +12,10 @@ venv/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
-frontend\.gitignore
+frontend/.gitignore
 frontend/.env.local
+
+uploads/
 
 .DS_Store
 .vscode/

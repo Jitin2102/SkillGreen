@@ -9,7 +9,8 @@ from auth.security import (
     hash_password,
     verify_password,
 )
-from db.database import GOOGLE_CLIENT_ID, get_db
+from config.settings import GOOGLE_CLIENT_ID
+from db.database import get_db
 from db.models import User
 from schema.auth import (
     GoogleAuthRequest,
@@ -73,7 +74,7 @@ def google_auth(payload: GoogleAuthRequest, db: Session = Depends(get_db)):  # n
             detail="Couldn't reach Google to verify your sign-in. Please try again in a moment.",
         )
 
-    email = idinfo.get("email")
+    email = (idinfo.get("email") or "").strip().lower()
     email_verified = idinfo.get("email_verified", False)
     if not email or not email_verified:
         raise HTTPException(
