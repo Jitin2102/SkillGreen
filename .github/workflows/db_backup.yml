@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      PG_MAJOR: '16'
+      PG_MAJOR: '18'
     steps:
       - uses: actions/checkout@v4
 
@@ -25,7 +25,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets['DATABASE_URL'] }}
           BACKUP_PASSPHRASE: ${{ secrets['BACKUP_PASSPHRASE'] }}
-          PG_DOCKER_IMAGE: postgres:16-alpine
+          PG_DOCKER_IMAGE: postgres:18-alpine
           PGSSLMODE: require
         run: |
           set -euo pipefail
