@@ -21,7 +21,7 @@ const inputClasses =
 
 function PillarBar({ pillarKey, value }) {
     const meta = PILLAR_META[pillarKey] ?? PILLAR_META.environmental;
-    const pct = Math.min(100, Math.max(4, value * 3));
+    const pct = Math.min(100, Math.max(4, value));
     const Icon = meta.icon;
     return (
         <div className="mb-3 sm:mb-4 w-full">
@@ -115,7 +115,6 @@ export default function Dashboard() {
                     api("/options"),
                 ]);
                 if (cancelled) return;
-                setProfile(profileData);
                 setAssessments(assessmentsData);
                 setOptions(optionsData);
                 setForm({
@@ -149,8 +148,7 @@ export default function Dashboard() {
                 ...form,
                 years_experience: form.years_experience === "" ? null : Number(form.years_experience),
             };
-            const updated = await api("/profile", { method: "POST", body: payload, token });
-            setProfile(updated);
+            await api("/profile", { method: "POST", body: payload, token });
             setSaveMessage({ type: "success", text: "Profile saved." });
         } catch (err) {
             setSaveMessage({ type: "error", text: err.message || "Could not save profile." });
