@@ -1,5 +1,5 @@
+import os
 import logging
-
 from fastapi import Depends, FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -34,14 +34,16 @@ init_sentry()
 logger = logging.getLogger("skillgreen")
 
 is_prod = APP_ENV == "production"
+
+show_docs = APP_ENV != "production" or os.getenv("ENABLE_DOCS", "").lower() in ("1", "true")
 app = FastAPI(
     title="SkillGreen",
     description="Predicts ESG (Environmental, Social, Governance) career readiness "
     "from a professional's background.",
     version="1.0.0",
-    docs_url=None if is_prod else "/docs",
-    redoc_url=None if is_prod else "/redoc",
-    openapi_url=None if is_prod else "/openapi.json",
+    docs_url="/docs" if show_docs else None,
+    redoc_url="/redoc" if show_docs else None,
+    openapi_url="/openapi.json" if show_docs else None,
 )
 
 app.include_router(auth_router)
